@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toko Saya</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; font-family: system-ui, sans-serif; }
+    body { background: #f5f5f5; max-width: 600px; margin: auto; padding-bottom: 70px; }
+
+    header { background: #ee4d2d; color: #fff; padding: 14px; position: sticky; top: 0; z-index: 5; }
+    header h1 { font-size: 18px; margin-bottom: 8px; }
+    #cari { width: 100%; padding: 10px; border: 0; border-radius: 4px; font-size: 14px; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 10px 0; }
+    .chip { flex: none; padding: 6px 14px; border-radius: 16px; background: #fff;
+            border: 1px solid #ddd; font-size: 13px; cursor: pointer; }
+    .chip.aktif { background: #ee4d2d; color: #fff; border-color: #ee4d2d; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+    .card { background: #fff; border-radius: 6px; overflow: hidden; cursor: pointer; }
+    .card img, .foto-kosong { width: 100%; aspect-ratio: 1; object-fit: cover; background: #eee; }
+    .foto-kosong { display: flex; align-items: center; justify-content: center; font-size: 40px; }
+    .info { padding: 8px; }
+    .nama { font-size: 13px; height: 34px; overflow: hidden; }
+    .harga { color: #ee4d2d; font-weight: 600; margin-top: 4px; }
+    .stok { font-size: 11px; color: #757575; }
+
+    .baris { background: #fff; padding: 14px; margin: 8px 10px; border-radius: 6px;
+             display: flex; justify-content: space-between; cursor: pointer; }
+    .kosong { text-align: center; color: #757575; padding: 40px; }
+
+    nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 600px; margin: auto;
+          background: #fff; display: flex; border-top: 1px solid #ddd; }
+    nav button { flex: 1; padding: 10px 0; border: 0; background: none; font-size: 12px;
+                 color: #757575; cursor: pointer; }
+    nav button.aktif { color: #ee4d2d; font-weight: 600; }
+    nav button span { display: block; font-size: 20px; }
+
+    #modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10;
+             display: none; align-items: flex-end; justify-content: center; }
+    #modal.buka { display: flex; }
+    .lembar { background: #fff; width: 100%; max-width: 600px; max-height: 88vh;
+              overflow-y: auto; border-radius: 14px 14px 0 0; padding: 16px; }
+    .lembar img, .lembar .foto-kosong { width: 100%; max-height: 280px; border-radius: 8px; margin-bottom: 12px; }
+    .lembar h2 { font-size: 18px; margin-bottom: 6px; }
+    .lembar .harga { font-size: 20px; margin: 0 0 6px; }
+    .lembar p { font-size: 14px; color: #555; margin: 10px 0; }
+    .label { font-size: 13px; font-weight: 600; margin-top: 12px; }
+    .opsi { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .tombol { width: 100%; padding: 13px; border: 0; border-radius: 6px; background: #ee4d2d;
+              color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 16px; }
+    .tombol.abu { background: #999; margin-top: 8px; }
+
+    /* BARU: tampilan keranjang */
+    .item { display: flex; gap: 10px; align-items: center; background: #fff;
+            margin: 8px 10px; padding: 10px; border-radius: 6px; }
+    .item .foto { width: 64px; height: 64px; flex: none; }
+    .item .foto img, .item .foto .foto-kosong { width: 64px; height: 64px; border-radius: 4px; font-size: 26px; }
+    .item .detail { flex: 1; min-width: 0; }
+    .item .detail .nama { height: auto; }
+    .item .detail .varian { font-size: 12px; color: #757575; }
+    .jumlah { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .jumlah button { width: 28px; height: 28px; border: 1px solid #ccc; background: #fff;
+                     border-radius: 4px; font-size: 16px; cursor: pointer; }
+    .total { background: #fff; margin: 8px 10px; padding: 14px; border-radius: 6px;
+             display: flex; justify-content: space-between; font-size: 16px; }
+    .total b:last-child { color: #ee4d2d; }
+    .hapus { background: none; border: 0; font-size: 12px; color: #ee4d2d; cursor: pointer; margin-top: 4px; }
+        .form { background: #fff; margin: 8px 10px; padding: 14px; border-radius: 6px; }
+    .form input, .form textarea { width: 100%; padding: 10px; margin-top: 8px;
+            border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .tombol.wa { background: #25d366; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🛍️ Toko Saya</h1>
+    <input id="cari" placeholder="Cari produk...">
+  </header>
+  <div id="app"></div>
+
+  <div id="modal" onclick="if (event.target.id === 'modal') tutupModal()">
+    <div class="lembar" id="isiModal"></div>
+  </div>
+
+  <nav>
+    <button data-hal="home" onclick="ganti('home')"><span>🏠</span>Home</button>
+    <button data-hal="kategori" onclick="ganti('kategori')"><span>☰</span>Kategori</button>
+    <button data-hal="keranjang" onclick="ganti('keranjang')"><span>🛒</span><i id="labelKeranjang" style="font-style:normal">Keranjang</i></button>
+  </nav>
+
+  <script>
+    const SHEET_ID = "1iUj9_hGDfzELJp3T-e-Vefg8BfPywCqZwsMWJc_I1KA";
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Produk`;
+    const NOMOR_WA = "6281296010794"; // GANTI dengan nomor Anda
+    let pembeli = { nama: "", alamat: "" };
+    const esc = s => s.replace(/"/g, "&quot;");
+    let produk = [];
+    let halaman = "home";
+    let kategoriPilih = "Semua";
+    let kataKunci = "";
+
+    let produkAktif = null;
+    let daftarVarian = [];
+    let varianPilih = "";
+
+    // BARU: keranjang, dibaca dari penyimpanan browser (kosong jika belum ada)
+    // Setiap item berbentuk { id: "1", varian: "M", qty: 2 }
+    let keranjang = [];
+    try { keranjang = JSON.parse(localStorage.getItem("keranjang")) || []; } catch (e) { keranjang = []; }
+
+    function simpanKeranjang() {
+      localStorage.setItem("keranjang", JSON.stringify(keranjang));
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuote = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuote) {
+          if (ch == '"' && text[i + 1] == '"') { cell += '"'; i++; }
+          else if (ch == '"') inQuote = false;
+          else cell += ch;
+        } else if (ch == '"') inQuote = true;
+        else if (ch == ",") { row.push(cell); cell = ""; }
+        else if (ch == "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+        else if (ch != "\r") cell += ch;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    function keObjek(text) {
+      const rows = parseCSV(text);
+      const head = rows.shift().map(h => h.trim().toLowerCase());
+      return rows
+        .filter(r => r[0].trim() !== "")
+        .map(r => {
+          const o = {};
+          head.forEach((h, i) => o[h] = (r[i] || "").trim());
+          o.harga = Number(o.harga);
+          o.stok = Number(o.stok);
+          return o;
+        });
+    }
+
+    function fotoProduk(p) {
+      return p.gambar
+        ? `<img src="${p.gambar}" alt="${p.nama}">`
+        : `<div class="foto-kosong">📦</div>`;
+    }
+
+    function kartu(p) {
+      return `
+        <div class="card" onclick="bukaDetail('${p.id}')">
+          ${fotoProduk(p)}
+          <div class="info">
+            <div class="nama">${p.nama}</div>
+            <div class="harga">Rp${p.harga.toLocaleString("id-ID")}</div>
+            <div class="stok">Stok ${p.stok}</div>
+          </div>
+        </div>`;
+    }
+
+    function bukaDetail(id) {
+      produkAktif = produk.find(p => p.id === id);
+      daftarVarian = produkAktif.varian.split("|").map(v => v.trim()).filter(Boolean);
+      varianPilih = daftarVarian[0] || "";
+      gambarDetail();
+      document.getElementById("modal").classList.add("buka");
+    }
+
+    function gambarDetail() {
+      const p = produkAktif;
+      const opsi = daftarVarian.map((v, i) =>
+        `<div class="chip ${v === varianPilih ? "aktif" : ""}"
+              onclick="pilihVarian(${i})">${v}</div>`).join("");
+
+      document.getElementById("isiModal").innerHTML = `
+        ${fotoProduk(p)}
+        <h2>${p.nama}</h2>
+        <div class="harga">Rp${p.harga.toLocaleString("id-ID")}</div>
+        <div class="stok">Stok ${p.stok} &bull; ${p.kategori}</div>
+        <p>${p.deskripsi || "Tidak ada deskripsi."}</p>
+        ${daftarVarian.length ? `<div class="label">Pilihan</div><div class="opsi">${opsi}</div>` : ""}
+        <button class="tombol" onclick="tambahKeranjang()">+ Tambah ke Keranjang</button>
+        <button class="tombol abu" onclick="tutupModal()">Tutup</button>`;
+    }
+
+    function pilihVarian(i) {
+      varianPilih = daftarVarian[i];
+      gambarDetail();
+    }
+
+    function tutupModal() {
+      document.getElementById("modal").classList.remove("buka");
+    }
+
+    // BARU: menambah produk + varian ke keranjang
+    function tambahKeranjang() {
+      const p = produkAktif;
+      const ada = keranjang.find(k => k.id === p.id && k.varian === varianPilih);
+
+      if (ada) {
+        if (ada.qty >= p.stok) return alert("Stok tidak cukup. Maksimal " + p.stok);
+        ada.qty++;
+      } else {
+        if (p.stok < 1) return alert("Stok habis");
+        keranjang.push({ id: p.id, varian: varianPilih, qty: 1 });
+      }
+
+      simpanKeranjang();
+      tutupModal();
+      render();
+    }
+
+    // BARU: ubah jumlah (+1 atau -1); jika jadi 0 item dihapus
+    function ubahJumlah(i, selisih) {
+      const item = keranjang[i];
+      const p = produk.find(x => x.id === item.id);
+      if (selisih > 0 && p && item.qty >= p.stok) return alert("Stok tidak cukup. Maksimal " + p.stok);
+
+      item.qty += selisih;
+      if (item.qty < 1) keranjang.splice(i, 1);
+      simpanKeranjang();
+      render();
+    }
+
+    function hapusItem(i) {
+      keranjang.splice(i, 1);
+      simpanKeranjang();
+      render();
+    }
+
+    // BARU: tampilan halaman keranjang
+    function tampilKeranjang() {
+      // harga selalu diambil dari data Sheet terbaru, produk yang sudah dihapus dari Sheet dibuang
+      const daftar = keranjang
+        .map((k, i) => ({ ...k, i, p: produk.find(p => p.id === k.id) }))
+        .filter(k => k.p);
+
+      if (!daftar.length) return `<div class="kosong">🛒<br>Keranjang masih kosong</div>`;
+
+      const total = daftar.reduce((a, k) => a + k.p.harga * k.qty, 0);
+
+      const baris = daftar.map(k => `
+        <div class="item">
+          <div class="foto">${fotoProduk(k.p)}</div>
+          <div class="detail">
+            <div class="nama">${k.p.nama}</div>
+            <div class="varian">${k.varian || ""}</div>
+            <div class="harga">Rp${k.p.harga.toLocaleString("id-ID")}</div>
+            <button class="hapus" onclick="hapusItem(${k.i})">Hapus</button>
+          </div>
+          <div class="jumlah">
+            <button onclick="ubahJumlah(${k.i}, -1)">−</button>
+            ${k.qty}
+            <button onclick="ubahJumlah(${k.i}, 1)">+</button>
+          </div>
+        </div>`).join("");
+
+            return baris + `
+        <div class="total"><b>Total</b><b>Rp${total.toLocaleString("id-ID")}</b></div>
+        <div class="form">
+          <b>Data pemesan</b>
+          <input placeholder="Nama lengkap" value="${esc(pembeli.nama)}"
+                 oninput="pembeli.nama = this.value">
+          <textarea rows="3" placeholder="Alamat lengkap pengiriman"
+                 oninput="pembeli.alamat = this.value">${pembeli.alamat}</textarea>
+          <button class="tombol wa" onclick="pesanWA()">Pesan via WhatsApp</button>
+        </div>`;
+    }
+
+    function daftarKategori() {
+      return [...new Set(produk.map(p => p.kategori).filter(Boolean))];
+    }
+
+    function ganti(h) { halaman = h; render(); }
+    function pilihKategori(k) { kategoriPilih = k; halaman = "home"; render(); }
+
+    function render() {
+      document.querySelectorAll("nav button").forEach(b =>
+        b.classList.toggle("aktif", b.dataset.hal === halaman));
+
+      // BARU: jumlah item di label menu Keranjang
+      const jumlahItem = keranjang.reduce((a, k) => a + k.qty, 0);
+      document.getElementById("labelKeranjang").textContent =
+        jumlahItem ? `Keranjang (${jumlahItem})` : "Keranjang";
+
+      const app = document.getElementById("app");
+
+      if (halaman === "home") {
+        const hasil = produk.filter(p =>
+          (kategoriPilih === "Semua" || p.kategori === kategoriPilih) &&
+          p.nama.toLowerCase().includes(kataKunci));
+
+        const chips = ["Semua", ...daftarKategori()].map(k =>
+          `<div class="chip ${k === kategoriPilih ? "aktif" : ""}"
+                onclick="pilihKategori('${k}')">${k}</div>`).join("");
+
+        app.innerHTML = `<div class="chips">${chips}</div>` +
+          (hasil.length
+            ? `<div class="grid">${hasil.map(kartu).join("")}</div>`
+            : `<div class="kosong">Produk tidak ditemukan</div>`);
+
+      } else if (halaman === "kategori") {
+        app.innerHTML = daftarKategori().map(k => {
+          const jumlah = produk.filter(p => p.kategori === k).length;
+          return `<div class="baris" onclick="pilihKategori('${k}')">
+                    <b>${k}</b><span>${jumlah} produk ›</span></div>`;
+        }).join("");
+
+      } else {
+        app.innerHTML = tampilKeranjang();
+      }
+    }
+
+    document.getElementById("cari").addEventListener("input", e => {
+      kataKunci = e.target.value.toLowerCase().trim();
+      halaman = "home";
+      render();
+    });
+
+    fetch(url)
+      .then(r => r.text())
+      .then(t => {
+        produk = keObjek(t);
+        render();
+      });
+          function pesanWA() {
+      const daftar = keranjang
+        .map(k => ({ ...k, p: produk.find(p => p.id === k.id) }))
+        .filter(k => k.p);
+
+      if (!daftar.length) return;
+      if (!pembeli.nama.trim() || !pembeli.alamat.trim())
+        return alert("Isi nama dan alamat dulu ya");
+
+      let total = 0;
+      const baris = daftar.map((k, n) => {
+        const sub = k.p.harga * k.qty;
+        total += sub;
+        return `${n + 1}. ${k.p.nama}${k.varian ? " (" + k.varian + ")" : ""} x${k.qty} = Rp${sub.toLocaleString("id-ID")}`;
+      }).join("\n");
+
+      const teks =
+        `Halo, saya mau pesan:\n\n${baris}\n\n` +
+        `Total: Rp${total.toLocaleString("id-ID")}\n\n` +
+        `Nama: ${pembeli.nama.trim()}\n` +
+        `Alamat: ${pembeli.alamat.trim()}`;
+
+      window.open(`https://wa.me/${NOMOR_WA}?text=${encodeURIComponent(teks)}`, "_blank");
+    }
+  </script>
+</body>
+</html>
